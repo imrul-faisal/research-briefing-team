@@ -4,7 +4,7 @@
 A multi-agent system that turns a research topic into a short, source-grounded Markdown briefing. **Intended user:** a student or researcher who needs a quick, cited orientation in a topic. **Problem:** a single LLM prompt tends to invent references; here papers are retrieved from arXiv by tool calls, and a reviewer with a deterministic checker verifies length and that every cited arXiv id was actually retrieved.
 
 - Framework: Google ADK `google-adk==2.14.1` (agents: `LlmAgent`, `SequentialAgent`, `ParallelAgent`, `LoopAgent`), LLM access through `litellm`.
-- Python: 3.13 (ADK does not support 3.14 yet; 3.10-3.13 should work).
+- Python: tested with 3.13 only (ADK does not work with 3.14 here). Other versions were not tested.
 - All code in this repository was newly written for this project; nothing is reused from earlier assignments.
 
 ## Architecture and orchestration pattern
@@ -15,6 +15,8 @@ topic -> Planner --plan--> [human approves / gives feedback (max 3 revisions)]
       -> Writer --draft--> LoopAgent (max 2 iterations): Reviewer (check_draft, exit_loop) -> Reviser
       -> briefing.md
 ```
+
+The human step is a plain CLI gate in `src/workflow.py` (not an ADK feature): the Planner agent runs, the user sees the plan and presses Enter or types feedback, which is sent back to the Planner; after approval the rest runs as one ADK pipeline over the same session state. `--auto` skips the gate and every other step stays agent-driven.
 
 Combined native ADK patterns: **sequential workflow** (plan, research, write, review), **parallel fan-out/aggregation** (three independent sub-questions), **generator-critic / iterative refinement loop** (writer, reviewer, reviser), plus an optional **human-in-the-loop** approval of the plan. Parallel search lowers latency and gives each searcher one focused task; the dependent stages must be sequential; a separate critic catches errors the writer makes in its own output; all loops are bounded.
 
@@ -42,13 +44,13 @@ Plan revisions <= 3; searches <= 3 per searcher; review loop <= 2 iterations; wh
 
 ## Install and configure
 ```bash
-/opt/homebrew/bin/python3.13 -m venv .venv      # or any python 3.10-3.13
+/opt/homebrew/bin/python3.13 -m venv .venv      # tested with Python 3.13
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env                            # then fill in your own key (never commit .env)
 ```
 Environment variables (see `.env.example`): `BACKEND` (`gemini` default, or `lehmus`), `GEMINI_API_KEY` / `GEMINI_MODEL_ID`, `LEHMUS_API_KEY` / `LEHMUS_BASE_URL` / `LEHMUS_MODEL_ID`. Missing configuration gives a clear error and exit code 2.
 
-**Backend deviation.** The course asks for Lehmus AI, which is reachable only from the university network. It was not reachable from the development machine, so the submitted runs use Gemini (`gemini-3.5-flash-lite`). A Lehmus backend (`BACKEND=lehmus`, default model id `jwwqblcgkizlhxjjbkcp`, Gemma 4 31B; verify the id on the course page) is implemented through the OpenAI-compatible chat interface of `litellm`, but it is **untested**, and if Lehmus only serves `/v1/responses` it may need adjustment.
+**Backend deviation.** The course asks for Lehmus AI, which is reachable only from the university network. It was not reachable from the development machine, so the submitted runs use Gemini (`gemini-3.5-flash-lite`). An optional Lehmus configuration (`BACKEND=lehmus`, default model id `jwwqblcgkizlhxjjbkcp`, Gemma 4 31B; verify the id on the course page) is implemented through the OpenAI-compatible chat interface of `litellm`, but it is **untested**, and if Lehmus only serves `/v1/responses` it may need adjustment.
 
 ## Run
 ```bash
