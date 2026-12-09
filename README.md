@@ -1,60 +1,78 @@
 # Research Briefing Team (Google ADK)
 
-A multi-agent system that turns a research topic into a short, source-grounded Markdown briefing using real arXiv searches.
+## Overview
+A multi-agent system that turns a research topic into a short, source-grounded Markdown briefing. **Intended user:** a student or researcher who needs a quick, cited orientation in a topic. **Problem:** a single LLM prompt tends to invent references; here papers are retrieved from arXiv by tool calls, and a reviewer with a deterministic checker verifies length and that every cited arXiv id was actually retrieved.
 
-## Run
+- Framework: Google ADK `google-adk==2.14.1` (agents: `LlmAgent`, `SequentialAgent`, `ParallelAgent`, `LoopAgent`), LLM access through `litellm`.
+- Python: 3.13 (ADK does not support 3.14 yet; 3.10-3.13 should work).
+- All code in this repository was newly written for this project; nothing is reused from earlier assignments.
 
-```bash
-/opt/homebrew/bin/python3.13 -m venv .venv      # any Python 3.10-3.13
-.venv/bin/pip install -r requirements.txt
-cp .env.example .env                            # then put your own key in .env
-.venv/bin/python research_team.py "multi-agent LLM orchestration"          # asks you to approve the plan
-.venv/bin/python research_team.py "multi-agent LLM orchestration" --auto   # no human step
-```
-
-The briefing is printed and saved to `output/`. A sample run is in [output/](output/).
-
-**Model backend.** The default is Gemini (`gemini-3.5-flash-lite` through Google's OpenAI-compatible endpoint). The project was developed on a machine that cannot reach the university network, so Lehmus AI (Gemma 4 31B) could not be used for the submitted run. Setting `BACKEND=lehmus` and `LEHMUS_API_KEY` switches to Lehmus, but that path has **not been tested**. `truststore` is used so HTTPS works behind TLS-inspecting proxies.
-
-## Architecture
+## Architecture and orchestration pattern
 
 ```
-user topic
-   |
- Planner  --plan-->  [human approves / gives feedback, loop]
-   |
- ParallelAgent: Searcher 1 | Searcher 2 | Searcher 3   (arXiv tool)
-   |  findings_1..3
- Writer --draft-->
-   |
- LoopAgent (max 2): Reviewer (exit_loop tool when OK) -> Reviser
-   |
- final briefing
+topic -> Planner --plan--> [human approves / gives feedback (max 3 revisions)]
+      -> ParallelAgent: Searcher 1 | Searcher 2 | Searcher 3   (search_arxiv)
+      -> Writer --draft--> LoopAgent (max 2 iterations): Reviewer (check_draft, exit_loop) -> Reviser
+      -> briefing.md
 ```
 
-Patterns (ADK native): `SequentialAgent` (pipeline), `ParallelAgent` (fan-out/aggregation), `LoopAgent` (generator-critic / iterative refinement). State flows between agents through `output_key` and `{key}` placeholders in instructions.
+Combined native ADK patterns: **sequential workflow** (plan, research, write, review), **parallel fan-out/aggregation** (three independent sub-questions), **generator-critic / iterative refinement loop** (writer, reviewer, reviser), plus an optional **human-in-the-loop** approval of the plan. Parallel search lowers latency and gives each searcher one focused task; the dependent stages must be sequential; a separate critic catches errors the writer makes in its own output; all loops are bounded.
 
 ## Agents
+Full table with all required columns: [documentation/agent_table.md](documentation/agent_table.md) (the filled course slide is in `documentation/`).
 
-| Agent | Role / objective | Input | Output (state key) | Tools | Stops when |
+| Agent | Role | Reads (state) | Writes (state) | Tools | Stops / hands off when |
 |---|---|---|---|---|---|
-| planner | Split topic into 3 sub-questions | topic (+ human feedback) | `plan` | none | one plan produced; human approves |
-| searcher_1..3 | Find papers for one sub-question | `plan` | `findings_i` | `search_arxiv` (max 3 calls each, enforced in code) | findings written or call limit hit |
-| writer | Draft briefing from findings only | `plan`, `findings_*` | `draft` | none | one draft produced |
-| reviewer | Check citations are grounded, coverage, length | `draft`, `findings_*` | `review` | `exit_loop` | approves (exit_loop) or loop hits 2 iterations |
-| reviser | Fix the draft per review | `review`, `draft` | `draft` | none | one revision per iteration |
+| planner | Splits topic into 3 sub-questions | user topic/feedback | `plan` | none | plan produced; human approves or 3 revisions used |
+| searcher_1..3 | Find arXiv papers for sub-question *i* | `plan` | `findings_i` | `search_arxiv` | findings written or 3 searches used |
+| writer | Drafts briefing (<=400 words) only from findings | `plan`, `findings_*` | `draft` | none | one draft |
+| reviewer | Verifies the draft | `draft`, `findings_*` | `review` | `check_draft`, `exit_loop` | approves via `exit_loop` or loop cap (2) |
+| reviser | Fixes draft per review | `review`, `draft` | `draft` | none | one revision per iteration |
 
-Limitations: search covers arXiv abstracts only (not full text); the Writer is told to cite only retrieved papers and the Reviewer checks this, but an LLM check is not a guarantee.
+## Tools (`src/tools.py`)
+- `search_arxiv(query)`: public arXiv API. Validates the query (3-200 chars), max 3 calls per agent (enforced in code), 30 s timeout, 3 attempts with exponential backoff, returns `{"results": [...]}` or `{"error": ...}` instead of raising.
+- `check_draft()`: deterministic check of the current draft: word count <= 400 and every cited arXiv id appears in the retrieved findings.
+- `exit_loop()`: ends the review loop; **refuses** unless `check_draft` passes (enforced in code, not only in the prompt).
 
-## Tools
+## State and message flow
+Agents communicate only through ADK session state (`output_key` -> `{key}` placeholders in the next agent's instruction). `output/<topic>/` keeps every intermediate result (`plan.md`, `findings_i.md`, `review.md`, `briefing.md`) plus `trace.jsonl` (request, human feedback, each agent finishing, every tool call and result, final check) and `logs/run.log`.
 
-- `search_arxiv(query)`: calls the public arXiv API; validates the query (3-200 chars), limits calls per agent, returns structured results, and returns an `error` dict instead of raising on network failure.
-- `exit_loop()`: ends the review loop.
+## Stopping conditions
+Plan revisions <= 3; searches <= 3 per searcher; review loop <= 2 iterations; whole-workflow timeout 900 s; LLM calls have a 90 s timeout and limited retries. If the loop ends with an unresolved problem, a warning is logged and the `final_check` is recorded in the trace.
 
-## Safety
+## Install and configure
+```bash
+/opt/homebrew/bin/python3.13 -m venv .venv      # or any python 3.10-3.13
+.venv/bin/pip install -r requirements.txt
+cp .env.example .env                            # then fill in your own key (never commit .env)
+```
+Environment variables (see `.env.example`): `BACKEND` (`gemini` default, or `lehmus`), `GEMINI_API_KEY` / `GEMINI_MODEL_ID`, `LEHMUS_API_KEY` / `LEHMUS_BASE_URL` / `LEHMUS_MODEL_ID`. Missing configuration gives a clear error and exit code 2.
 
-No credentials in code (`.env` is git-ignored). Tool call counts and loop iterations are capped in code, not only in prompts. The only external call is the read-only arXiv API.
+**Backend deviation.** The course asks for Lehmus AI, which is reachable only from the university network. It was not reachable from the development machine, so the submitted runs use Gemini (`gemini-3.5-flash-lite`). A Lehmus backend (`BACKEND=lehmus`, default model id `jwwqblcgkizlhxjjbkcp`, Gemma 4 31B; verify the id on the course page) is implemented through the OpenAI-compatible chat interface of `litellm`, but it is **untested**, and if Lehmus only serves `/v1/responses` it may need adjustment.
 
-## Known issues
+## Run
+```bash
+.venv/bin/python main.py "Evaluating LLM agent frameworks"          # interactive: approve or revise the plan
+.venv/bin/python main.py "LLM agents tool use reliability" --auto   # no human step
+```
+Output: briefing printed and saved in `output/<topic>/briefing.md` (git-ignored; committed copies are in `examples/`). Empty or malformed topics (not 5-300 characters) are rejected with exit code 2; a failed run exits with code 1 and logs the error.
 
-Output quality depends on the model; the reviewer may approve a draft above the 400-word target, and some arXiv results are only loosely relevant.
+## Tests
+```bash
+.venv/bin/python -m pytest -q
+```
+33 tests, no network or LLM calls (mocked): tool input validation, tool errors, retry/backoff, call limit, `exit_loop` refusal, missing env vars, empty/malformed input, state and output-file creation, plan-revision cap, agent failure propagation, agent structure and loop cap.
+
+## Observations from actual runs ([examples/](examples/))
+Two complete runs with `gemini-3.5-flash-lite`; both exited with code 0.
+- `run_auto`: the first draft had 531 words; the reviewer's `check_draft` call reported "531 words, limit is 400", the reviser shortened it to 311, the second check passed and `exit_loop` approved.
+- `run_interactive`: the human gave feedback ("focus on benchmarks and evaluation"), the planner revised the plan, then the human approved; the final briefing had 369 words and passed the final check.
+- Each searcher made 1-3 real arXiv calls (see `trace.jsonl`).
+
+## Known limitations
+- The checker verifies word count and arXiv ids only; it does not verify that author names or claims in the text match the papers, and the coverage/relevance review is LLM-based and can be wrong. Search relevance depends on arXiv keyword search; some results are only loosely relevant.
+- Only abstracts are used. Output quality depends on the model. Only two topics were run; no systematic evaluation was done.
+- Lehmus backend untested (see above). Parallel/Loop/Sequential agents emit ADK deprecation warnings in 2.14.1 but work.
+
+## Security note
+No credentials in code, logs, examples or Git history (`.env` is git-ignored; `.env.example` has empty values; `Config.__repr__` hides the key; logs record tool calls but no headers or environment values). The only external call besides the LLM is the read-only arXiv API; arXiv text is untrusted, but no tool can write or execute anything beyond the briefing file. Only public abstracts and the topic are sent to the LLM provider.
