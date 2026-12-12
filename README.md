@@ -32,7 +32,7 @@ Full table with all required columns: [documentation/agent_table.md](documentati
 | reviser | Fixes draft per review | `review`, `draft` | `draft` | none | one revision per iteration |
 
 ## Tools (`src/tools.py`)
-- `search_arxiv(query)`: public arXiv API. Validates the query (3-200 chars), max 3 calls per agent (enforced in code), 30 s timeout, 3 attempts with exponential backoff, returns `{"results": [...]}` or `{"error": ...}` instead of raising.
+- `search_arxiv(query)`: public arXiv API. Validates the query (3-200 chars), max 3 calls per agent (enforced in code), 30 s timeout, 3 attempts with exponential backoff, a 3 s minimum gap between arXiv requests (shared lock, because the searchers run in parallel), a descriptive `User-Agent`, returns `{"results": [...]}` or `{"error": ...}` instead of raising.
 - `check_draft()`: deterministic check of the current draft: word count <= 400, at least one arXiv id cited, and every cited id was returned by `search_arxiv` (ids are stored in state by the tool itself, not taken from the searchers' written text).
 - `exit_loop()`: ends the review loop; **refuses** unless `check_draft` passes (enforced in code, not only in the prompt).
 
@@ -40,17 +40,17 @@ Full table with all required columns: [documentation/agent_table.md](documentati
 Agents communicate only through ADK session state (`output_key` -> `{key}` placeholders in the next agent's instruction). `output/<topic>/` keeps every intermediate result (`plan.md`, `findings_i.md`, `review.md`, `briefing.md`) plus `trace.jsonl` (request, human feedback, each agent finishing, every tool call and result, final check) and `logs/run.log`.
 
 ## Stopping conditions
-Plan revisions <= 3; searches <= 3 per searcher; review loop <= 2 iterations; whole-workflow timeout 900 s; LLM calls have a 90 s timeout and limited retries. If the loop ends with an unresolved problem, a warning is logged and the `final_check` is recorded in the trace.
+Plan revisions <= 3; searches <= 3 per searcher; review loop <= 2 iterations; whole-workflow timeout 900 s; LLM calls have a 90 s timeout and `num_retries=10`. If the loop ends with an unresolved problem, a warning is logged and the `final_check` is recorded in the trace.
 
 ## Install and configure
 ```bash
-/opt/homebrew/bin/python3.13 -m venv .venv      # tested with Python 3.13
+python3.13 -m venv .venv                        # tested with Python 3.13
 .venv/bin/pip install -r requirements.txt
 cp .env.example .env                            # then fill in your own key (never commit .env)
 ```
 Environment variables (see `.env.example`): `BACKEND` (`gemini` default, or `lehmus`), `GEMINI_API_KEY` / `GEMINI_MODEL_ID`, `LEHMUS_API_KEY` / `LEHMUS_BASE_URL` / `LEHMUS_MODEL_ID`. Missing configuration gives a clear error and exit code 2.
 
-**Backend deviation.** The course asks for Lehmus AI, which is reachable only from the university network. It was not reachable from the development machine, so the submitted runs use Gemini (`gemini-3.5-flash-lite`). An optional Lehmus configuration (`BACKEND=lehmus`, default model id `jwwqblcgkizlhxjjbkcp`, Gemma 4 31B; verify the id on the course page) is implemented through the OpenAI-compatible chat interface of `litellm`, but it is **untested**, and if Lehmus only serves `/v1/responses` it may need adjustment.
+**Backend deviation.** The course asks for Lehmus AI, which is reachable only from the university network. It was not reachable from the development machine, so the submitted runs use Gemini (`gemini-3.5-flash-lite`). An optional Lehmus configuration (expected to work, not validated) (`BACKEND=lehmus`, default model id `jwwqblcgkizlhxjjbkcp`, Gemma 4 31B; verify the id on the course page) is implemented through the OpenAI-compatible chat interface of `litellm`, but it is **untested**, and if Lehmus only serves `/v1/responses` it may need adjustment.
 
 ## Run
 ```bash
@@ -82,12 +82,12 @@ The two example runs were recorded before the checker was changed to use tool-re
 | multi-agent debate for reasoning | True | 61 | 7 | 2 | 347 | True | 7 | 7 | True | 3 |
 | small language models on edge devices | True | 66 | 8 | 2 | 287 | True | 4 | 4 | True | 3 |
 
-All 5 runs completed, stayed within the caps, kept to <=400 words and had every cited id returned by the tool (grounding 27/27 cited ids). `topic_sections` counts non-intro/reference headings as a rough proxy for covering the 3 sub-questions; it does not measure quality. The sample is small (5 topics, one run each), there is no human relevance rating and no single-agent baseline. The first topic cited only 2 papers, so the briefing is thin there.
+In 4 of 5 runs the first draft failed `check_draft` (583, 559, 419 and 406 words, all over the 400 limit; no ungrounded ids), and the review loop fixed all of them, so the "all within 400 words" result below is largely produced by the checker, not by the writer. All 5 runs completed, stayed within the caps, kept to <=400 words and had every cited id returned by the tool (grounding 27/27 cited ids). `topic_sections` counts non-intro/reference headings as a rough proxy for covering the 3 sub-questions; it does not measure quality. The sample is small (5 topics, one run each), there is no human relevance rating and no single-agent baseline. The first topic cited only 2 papers, so the briefing is thin there.
 
 ## Known limitations
 - The checker verifies word count and arXiv ids only; it does not verify that author names or claims in the text match the papers, and the coverage/relevance review is LLM-based and can be wrong. Search relevance depends on arXiv keyword search; some results are only loosely relevant.
-- Only abstracts are used. Output quality depends on the model. Only two topics were run; no systematic evaluation was done.
-- Lehmus backend untested (see above). Parallel/Loop/Sequential agents emit ADK deprecation warnings in 2.14.1 but work.
+- Only abstracts are used. Output quality depends on the model. The evaluation covers 5 topics, one run each, with no human relevance rating and no single-agent baseline.
+- Lehmus backend expected to work but not validated (see above). Parallel/Loop/Sequential agents emit ADK deprecation warnings in 2.14.1 but work.
 
 ## Security note
 No credentials in code, logs, examples or Git history (`.env` is git-ignored; `.env.example` has empty values; `Config.__repr__` hides the key; logs record tool calls but no headers or environment values). The only external call besides the LLM is the read-only arXiv API; arXiv text is untrusted, but no tool can write or execute anything beyond the briefing file. Only public abstracts and the topic are sent to the LLM provider.
