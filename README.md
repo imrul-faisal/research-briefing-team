@@ -50,7 +50,7 @@ cp .env.example .env                            # then fill in your own key (nev
 ```
 Environment variables (see `.env.example`): `BACKEND` (`gemini` default, or `lehmus`), `GEMINI_API_KEY` / `GEMINI_MODEL_ID`, `LEHMUS_API_KEY` / `LEHMUS_BASE_URL` / `LEHMUS_MODEL_ID`. Missing configuration gives a clear error and exit code 2.
 
-**Backend deviation.** The course asks for Lehmus AI, which is reachable only from the university network. It was not reachable from the development machine, so the submitted runs use Gemini (`gemini-3.5-flash-lite`). An optional Lehmus configuration (expected to work, not validated) (`BACKEND=lehmus`, default model id `jwwqblcgkizlhxjjbkcp`, Gemma 4 31B; verify the id on the course page) is implemented through the OpenAI-compatible chat interface of `litellm`, but it is **untested**, and if Lehmus only serves `/v1/responses` it may need adjustment.
+**Model backend.** The default is Gemini (`gemini-3.5-flash-lite`) through its OpenAI-compatible endpoint; the course instructor confirmed that using another API instead of Lehmus AI is acceptable. Lehmus AI is reachable only from the university network or VPN, which the development machine (employer-managed, mandatory Zscaler) could not use, so all submitted runs, tests and evaluation used Gemini. An optional Lehmus configuration (`BACKEND=lehmus`, model id `jwwqblcgkizlhxjjbkcp`, Gemma 4 31B; verify the id on the course page) exists but has **not been validated**; if Lehmus only serves `/v1/responses` it may need adjustment.
 
 ## Run
 ```bash
@@ -87,7 +87,7 @@ In 4 of 5 runs the first draft failed `check_draft` (583, 559, 419 and 406 words
 ## Known limitations
 - The checker verifies word count and arXiv ids only; it does not verify that author names or claims in the text match the papers, and the coverage/relevance review is LLM-based and can be wrong. Search relevance depends on arXiv keyword search; some results are only loosely relevant.
 - Only abstracts are used. Output quality depends on the model. The evaluation covers 5 topics, one run each, with no human relevance rating and no single-agent baseline.
-- Lehmus backend expected to work but not validated (see above). Parallel/Loop/Sequential agents emit ADK deprecation warnings in 2.14.1 but work.
+- Lehmus backend not validated (see above). Parallel/Loop/Sequential agents emit ADK deprecation warnings in 2.14.1 but work.
 
 ## Security note
 No credentials in code, logs, examples or Git history (`.env` is git-ignored; `.env.example` has empty values; `Config.__repr__` hides the key; logs record tool calls but no headers or environment values). The only external call besides the LLM is the read-only arXiv API; arXiv text is untrusted, but no tool can write or execute anything beyond the briefing file. Only public abstracts and the topic are sent to the LLM provider.
