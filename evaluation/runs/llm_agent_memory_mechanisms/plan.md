@@ -1,0 +1,3 @@
+1. What are the current architectures and taxonomies for LLM agent memory (e.g., short-term working memory vs. long-term episodic/semantic memory)?
+2. How do retrieval-augmented generation (RAG) and vector databases facilitate persistent memory storage and retrieval in LLM agents?
+3. What are the primary evaluation benchmarks and challenges regarding memory management, forgetting, and context window limitations in LLM agents?

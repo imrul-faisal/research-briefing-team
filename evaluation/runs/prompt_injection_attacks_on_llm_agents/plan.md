@@ -1,0 +1,3 @@
+1. What are the primary mechanisms and threat vectors of prompt injection attacks specifically targeting LLM-based autonomous agents?
+2. How do indirect prompt injection attacks compromise third-party data retrieval and tool-use workflows in LLM agents?
+3. What are the current defense mechanisms, mitigation strategies, and architectural frameworks used to secure LLM agents against prompt injection?

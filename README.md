@@ -33,7 +33,7 @@ Full table with all required columns: [documentation/agent_table.md](documentati
 
 ## Tools (`src/tools.py`)
 - `search_arxiv(query)`: public arXiv API. Validates the query (3-200 chars), max 3 calls per agent (enforced in code), 30 s timeout, 3 attempts with exponential backoff, returns `{"results": [...]}` or `{"error": ...}` instead of raising.
-- `check_draft()`: deterministic check of the current draft: word count <= 400 and every cited arXiv id appears in the retrieved findings.
+- `check_draft()`: deterministic check of the current draft: word count <= 400, at least one arXiv id cited, and every cited id was returned by `search_arxiv` (ids are stored in state by the tool itself, not taken from the searchers' written text).
 - `exit_loop()`: ends the review loop; **refuses** unless `check_draft` passes (enforced in code, not only in the prompt).
 
 ## State and message flow
@@ -63,13 +63,26 @@ Output: briefing printed and saved in `output/<topic>/briefing.md` (git-ignored;
 ```bash
 .venv/bin/python -m pytest -q
 ```
-33 tests, no network or LLM calls (mocked): tool input validation, tool errors, retry/backoff, call limit, `exit_loop` refusal, missing env vars, empty/malformed input, state and output-file creation, plan-revision cap, agent failure propagation, agent structure and loop cap.
+36 tests, no network or LLM calls (mocked): tool input validation, tool errors, retry/backoff, call limit, `exit_loop` refusal, missing env vars, empty/malformed input, state and output-file creation, plan-revision cap, agent failure propagation, agent structure and loop cap.
 
 ## Observations from actual runs ([examples/](examples/))
-Two complete runs with `gemini-3.5-flash-lite`; both exited with code 0.
+The two example runs were recorded before the checker was changed to use tool-returned ids (see Evaluation for runs with the final code). Two complete runs with `gemini-3.5-flash-lite`; both exited with code 0.
 - `run_auto`: the first draft had 531 words; the reviewer's `check_draft` call reported "531 words, limit is 400", the reviser shortened it to 311, the second check passed and `exit_loop` approved.
 - `run_interactive`: the human gave feedback ("focus on benchmarks and evaluation"), the planner revised the plan, then the human approved; the final briefing had 369 words and passed the final check.
 - Each searcher made 1-3 real arXiv calls (see `trace.jsonl`).
+
+## Evaluation ([evaluation/](evaluation/))
+`python evaluation/evaluate.py` runs 5 topics with the real LLM and arXiv (about 6 minutes) and writes `results.csv`/`results.md`, plus each run's artifacts in `evaluation/runs/`. Result with the final code (Gemini, one run per topic):
+
+| topic | completed | seconds | searches | review_rounds | words | within_limit | cited_ids | grounded_ids | final_check_ok | topic_sections |
+|---|---|---|---|---|---|---|---|---|---|---|
+| retrieval augmented generation evaluation | True | 89 | 5 | 1 | 365 | True | 2 | 2 | True | 3 |
+| LLM agent memory mechanisms | True | 55 | 6 | 2 | 382 | True | 8 | 8 | True | 3 |
+| prompt injection attacks on LLM agents | True | 58 | 4 | 2 | 377 | True | 6 | 6 | True | 3 |
+| multi-agent debate for reasoning | True | 61 | 7 | 2 | 347 | True | 7 | 7 | True | 3 |
+| small language models on edge devices | True | 66 | 8 | 2 | 287 | True | 4 | 4 | True | 3 |
+
+All 5 runs completed, stayed within the caps, kept to <=400 words and had every cited id returned by the tool (grounding 27/27 cited ids). `topic_sections` counts non-intro/reference headings as a rough proxy for covering the 3 sub-questions; it does not measure quality. The sample is small (5 topics, one run each), there is no human relevance rating and no single-agent baseline. The first topic cited only 2 papers, so the briefing is thin there.
 
 ## Known limitations
 - The checker verifies word count and arXiv ids only; it does not verify that author names or claims in the text match the papers, and the coverage/relevance review is LLM-based and can be wrong. Search relevance depends on arXiv keyword search; some results are only loosely relevant.

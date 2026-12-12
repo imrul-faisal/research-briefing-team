@@ -29,4 +29,4 @@
 {"type": "tool_result", "agent": "reviewer", "tool": "exit_loop", "result": "{'status': 'approved'}"}
 {"type": "agent_done", "agent": "reviewer", "output": "APPROVED"}
 {"type": "final_check", "ok": true, "word_count": 369, "problems": []}
-{"type": "finished", "output": "/Users/imrulfaisal/Documents/Studies/Uni_Oulu/Courses/2026_Autumn/AI_Engineering/Final_project/research_team/output/evaluating_llm_agent_frameworks/briefing.md"}
+{"type": "finished", "output": "output/evaluating_llm_agent_frameworks/briefing.md"}

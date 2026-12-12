@@ -10,7 +10,7 @@ from google.genai import types
 
 from .agents import build_agents
 from .logging_utils import Trace, slugify
-from .tools import check_briefing
+from .tools import check_briefing, retrieved_sources
 
 log = logging.getLogger("research_team")
 APP, USER = "research", "u"
@@ -68,13 +68,16 @@ async def run_workflow(topic, model, out_root: Path, auto=False, ask=input, inte
     pipe_runner = Runner(agent=pipeline, app_name=APP, session_service=svc)
 
     msg = topic
-    for _ in range(MAX_PLAN_REVISIONS + 1):
+    for attempt in range(MAX_PLAN_REVISIONS + 1):
         await _run(plan_runner, s.id, msg, trace)
         plan = (await _state(svc, s.id)).get("plan")
         if not plan:
             raise RuntimeError("Planner produced no plan.")
         print("\nProposed plan:\n" + plan + "\n")
         if not interactive:
+            break
+        if attempt == MAX_PLAN_REVISIONS:
+            print("Revision limit reached; continuing with this plan.")
             break
         fb = ask("Press Enter to approve, or type feedback to revise the plan: ").strip()
         trace.add(type="human_feedback", feedback=fb or "approved")
@@ -86,14 +89,16 @@ async def run_workflow(topic, model, out_root: Path, auto=False, ask=input, inte
     st = await _state(svc, s.id)
     if not st.get("draft"):
         raise RuntimeError("No briefing was produced.")
+    out_state = {k: v for k, v in st.items() if k.startswith("retrieved:")}
+    trace.add(type="retrieved_ids", **{k.split(":")[1]: v for k, v in out_state.items()})
     for key in ("plan", "findings_1", "findings_2", "findings_3", "review"):
         if st.get(key):
             (out / f"{key}.md").write_text(str(st[key]))
     (out / "briefing.md").write_text(st["draft"])
-    final = check_briefing(st["draft"], [st.get(f"findings_{i}", "") for i in range(1, 4)])
+    final = check_briefing(st["draft"], retrieved_sources(st))
     trace.add(type="final_check", **final)
     if not final["ok"]:
         log.warning("Final briefing still has problems after the review loop: %s", final["problems"])
-    trace.add(type="finished", output=str(out / "briefing.md"))
-    log.info("Finished. Briefing saved to %s", out / "briefing.md")
+    trace.add(type="finished", output="briefing.md")
+    log.info("Finished. Briefing saved to %s", out.relative_to(out_root.parent) / "briefing.md")
     return out

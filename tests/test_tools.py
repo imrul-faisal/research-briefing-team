@@ -60,6 +60,7 @@ def test_fetch_retries_with_backoff_then_raises(monkeypatch):
     def fail(*a, **k):
         calls.append(1)
         raise OSError("x")
+    monkeypatch.setattr(tools, "MIN_GAP_S", 0)
     monkeypatch.setattr(tools.urllib.request, "urlopen", fail)
     with pytest.raises(OSError):
         tools.fetch_arxiv("agents", sleep=sleeps.append)
@@ -68,18 +69,40 @@ def test_fetch_retries_with_backoff_then_raises(monkeypatch):
 
 def test_exit_loop_escalates_only_when_check_passes():
     c = Ctx()
-    c.state = {"draft": "Paper 2401.00001 shows x.", "findings_1": "id 2401.00001v2"}
+    c.state = {"draft": "Paper 2401.00001 shows x.", "retrieved:searcher_1": ["http://arxiv.org/abs/2401.00001v2"]}
     assert tools.exit_loop(c)["status"] == "approved" and c.actions.escalate
 
 
 def test_exit_loop_refused_for_ungrounded_or_long_draft():
     c = Ctx()
-    c.state = {"draft": "cites 2401.99999", "findings_1": "2401.00001"}
+    c.state = {"draft": "cites 2401.99999", "retrieved:searcher_1": ["2401.00001"]}
     r = tools.exit_loop(c)
     assert r["status"] == "refused" and not c.actions.escalate
-    c.state = {"draft": "word " * 401, "findings_1": "2401.00001"}
+    c.state = {"draft": "word " * 401 + "2401.00001", "retrieved:searcher_1": ["2401.00001"]}
     assert "words" in tools.check_draft(c)["problems"][0]
 
 
 def test_check_briefing_without_findings_fails():
     assert not tools.check_briefing("text", [])["ok"]
+
+
+def test_search_records_ids_returned_by_tool(monkeypatch):
+    monkeypatch.setattr(tools, "fetch_arxiv", lambda q: ATOM_XML)
+    c = Ctx()
+    tools.search_arxiv("agents", c)
+    tools.search_arxiv("agents again", c)
+    assert c.state["retrieved:searcher_1"] == ["http://arxiv.org/abs/1"] * 2
+
+
+def test_invented_id_in_findings_does_not_ground_draft():
+    c = Ctx()
+    c.state = {"draft": "cites 2401.77777", "findings_1": "invented 2401.77777",
+               "retrieved:searcher_1": ["http://arxiv.org/abs/2401.00001v1"]}
+    r = tools.exit_loop(c)
+    assert r["status"] == "refused" and "2401.77777" in r["problems"][0]
+    c.state["draft"] = "cites 2401.00001"
+    assert tools.exit_loop(c)["status"] == "approved"
+
+
+def test_zero_citation_draft_fails():
+    assert "cites no arXiv ids" in " ".join(tools.check_briefing("no citations", ["2401.00001"])["problems"])

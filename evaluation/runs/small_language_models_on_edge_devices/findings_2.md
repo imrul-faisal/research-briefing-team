@@ -1,0 +1,3 @@
+Based on the search results obtained from arXiv, here are the findings relevant to comparing small language models (SLMs) on edge hardware against cloud-based large language models:
+
+* **On the Impact of White-box Deployment Strategies for Edge AI on Latency and Model Performance** (2024, arXiv:2411.00907v3): This paper empirically assesses the accuracy-versus-latency trade-offs of various deployment operators (such as quantization, pruning, and knowledge distillation) and configurations across mobile, edge, and cloud tiers for both computer vision and natural language processing models.

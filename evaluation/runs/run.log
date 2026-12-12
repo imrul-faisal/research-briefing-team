@@ -1,0 +1,92 @@
+2026-12-12 23:21:18,933 INFO Request: retrieval augmented generation evaluation
+2026-12-12 23:22:24,889 INFO [planner] finished
+2026-12-12 23:22:25,387 INFO [searcher_2] tool call search_arxiv {'query': 'RAG evaluation faithfulness context relevance answer relevance'}
+2026-12-12 23:22:26,163 INFO [searcher_1] tool call search_arxiv {'query': 'retrieval augmented generation evaluation frameworks metrics'}
+2026-12-12 23:22:26,168 INFO [searcher_3] tool call search_arxiv {'query': 'retrieval augmented generation evaluation benchmark dataset tool'}
+2026-12-12 23:22:35,561 INFO [searcher_2] tool call search_arxiv {'query': 'retrieval augmented generation evaluation faithfulness answer relevance context precision'}
+2026-12-12 23:22:35,580 INFO [searcher_3] tool call search_arxiv {'query': 'benchmarking retrieval augmented generation evaluation datasets'}
+2026-12-12 23:22:36,738 INFO [searcher_1] finished
+2026-12-12 23:22:42,196 INFO [searcher_3] finished
+2026-12-12 23:22:42,364 INFO [searcher_2] finished
+2026-12-12 23:22:44,996 INFO [writer] finished
+2026-12-12 23:22:45,715 INFO [reviewer] tool call check_draft {}
+2026-12-12 23:22:46,843 INFO [reviewer] tool call exit_loop {}
+2026-12-12 23:22:47,506 INFO [reviewer] finished
+2026-12-12 23:22:47,594 INFO Finished. Briefing saved to runs/retrieval_augmented_generation_evaluatio/briefing.md
+2026-12-12 23:22:47,610 INFO Request: LLM agent memory mechanisms
+2026-12-12 23:22:48,419 INFO [planner] finished
+2026-12-12 23:22:48,947 INFO [searcher_3] tool call search_arxiv {'query': 'LLM agent memory benchmarks evaluation challenges'}
+2026-12-12 23:22:49,900 INFO [searcher_1] tool call search_arxiv {'query': 'LLM agent memory taxonomy architecture'}
+2026-12-12 23:22:53,086 INFO [searcher_3] tool call search_arxiv {'query': 'agent memory evaluation benchmark forgetting'}
+2026-12-12 23:22:55,619 INFO [searcher_2] tool call search_arxiv {'query': 'LLM agent memory vector database RAG persistent memory'}
+2026-12-12 23:22:55,634 INFO [searcher_1] tool call search_arxiv {'query': 'survey LLM memory agent architecture short-term long-term'}
+2026-12-12 23:23:03,218 INFO [searcher_1] finished
+2026-12-12 23:23:07,161 INFO [searcher_2] tool call search_arxiv {'query': 'RAG vector database agent memory persistent retrieval'}
+2026-12-12 23:23:32,218 INFO [searcher_2] finished
+2026-12-12 23:23:32,979 INFO [searcher_3] finished
+2026-12-12 23:23:36,064 INFO [writer] finished
+2026-12-12 23:23:36,839 INFO [reviewer] tool call check_draft {}
+2026-12-12 23:23:37,719 INFO [reviewer] finished
+2026-12-12 23:23:40,600 INFO [reviser] finished
+2026-12-12 23:23:41,615 INFO [reviewer] tool call check_draft {}
+2026-12-12 23:23:42,279 INFO [reviewer] tool call exit_loop {}
+2026-12-12 23:23:42,998 INFO [reviewer] finished
+2026-12-12 23:23:43,039 INFO Finished. Briefing saved to runs/llm_agent_memory_mechanisms/briefing.md
+2026-12-12 23:23:43,051 INFO Request: prompt injection attacks on LLM agents
+2026-12-12 23:23:43,777 INFO [planner] finished
+2026-12-12 23:23:44,205 INFO [searcher_2] tool call search_arxiv {'query': 'indirect prompt injection LLM agents tool use'}
+2026-12-12 23:23:45,205 INFO [searcher_3] tool call search_arxiv {'query': 'defense mitigation prompt injection LLM agents'}
+2026-12-12 23:23:45,211 INFO [searcher_1] tool call search_arxiv {'query': 'prompt injection LLM agents mechanisms threat vectors'}
+2026-12-12 23:23:51,713 INFO [searcher_1] tool call search_arxiv {'query': 'prompt injection autonomous agents security threat vectors'}
+2026-12-12 23:23:54,031 INFO [searcher_2] finished
+2026-12-12 23:23:55,028 INFO [searcher_3] finished
+2026-12-12 23:24:32,437 INFO [searcher_1] finished
+2026-12-12 23:24:35,094 INFO [writer] finished
+2026-12-12 23:24:35,798 INFO [reviewer] tool call check_draft {}
+2026-12-12 23:24:36,592 INFO [reviewer] finished
+2026-12-12 23:24:38,831 INFO [reviser] finished
+2026-12-12 23:24:39,601 INFO [reviewer] tool call check_draft {}
+2026-12-12 23:24:40,391 INFO [reviewer] tool call exit_loop {}
+2026-12-12 23:24:41,151 INFO [reviewer] finished
+2026-12-12 23:24:41,185 INFO Finished. Briefing saved to runs/prompt_injection_attacks_on_llm_agents/briefing.md
+2026-12-12 23:24:41,204 INFO Request: multi-agent debate for reasoning
+2026-12-12 23:24:42,172 INFO [planner] finished
+2026-12-12 23:24:42,679 INFO [searcher_2] tool call search_arxiv {'query': 'multi agent debate consensus communication reasoning language models'}
+2026-12-12 23:24:44,080 INFO [searcher_1] tool call search_arxiv {'query': 'multi agent debate LLM reasoning hallucination'}
+2026-12-12 23:24:44,083 INFO [searcher_3] tool call search_arxiv {'query': 'multi agent debate overhead scalability language models'}
+2026-12-12 23:24:50,398 INFO [searcher_2] tool call search_arxiv {'query': 'multi-agent debate consensus LLM reasoning'}
+2026-12-12 23:24:52,497 INFO [searcher_3] tool call search_arxiv {'query': 'multi-agent debate computational cost scaling LLM reasoning'}
+2026-12-12 23:24:52,505 INFO [searcher_1] tool call search_arxiv {'query': 'Improving Factuality and Reasoning in Language Models through Multi-Agent Debate'}
+2026-12-12 23:24:59,878 INFO [searcher_2] finished
+2026-12-12 23:25:00,275 INFO [searcher_1] finished
+2026-12-12 23:25:30,893 INFO [searcher_3] tool call search_arxiv {'query': '"multi-agent debate" LLM scaling cost'}
+2026-12-12 23:25:33,089 INFO [searcher_3] finished
+2026-12-12 23:25:35,762 INFO [writer] finished
+2026-12-12 23:25:36,678 INFO [reviewer] tool call check_draft {}
+2026-12-12 23:25:37,862 INFO [reviewer] finished
+2026-12-12 23:25:39,980 INFO [reviser] finished
+2026-12-12 23:25:40,759 INFO [reviewer] tool call check_draft {}
+2026-12-12 23:25:41,639 INFO [reviewer] tool call exit_loop {}
+2026-12-12 23:25:42,437 INFO [reviewer] finished
+2026-12-12 23:25:42,483 INFO Finished. Briefing saved to runs/multi_agent_debate_for_reasoning/briefing.md
+2026-12-12 23:25:42,498 INFO Request: small language models on edge devices
+2026-12-12 23:25:43,248 INFO [planner] finished
+2026-12-12 23:25:43,720 INFO [searcher_2] tool call search_arxiv {'query': 'small language models edge cloud performance latency'}
+2026-12-12 23:25:45,031 INFO [searcher_3] tool call search_arxiv {'query': 'privacy security edge language models local inference'}
+2026-12-12 23:25:45,033 INFO [searcher_1] tool call search_arxiv {'query': 'language model compression edge devices quantization distillation'}
+2026-12-12 23:25:51,854 INFO [searcher_3] tool call search_arxiv {'query': 'privacy language models edge devices local processing security'}
+2026-12-12 23:25:54,387 INFO [searcher_1] tool call search_arxiv {'query': 'small language models edge quantization pruning distillation survey'}
+2026-12-12 23:25:54,396 INFO [searcher_2] tool call search_arxiv {'query': 'language model edge cloud performance latency benchmark'}
+2026-12-12 23:26:01,437 INFO [searcher_1] finished
+2026-12-12 23:26:31,552 INFO [searcher_2] tool call search_arxiv {'query': 'small language models vs cloud llm latency performance'}
+2026-12-12 23:26:33,649 INFO [searcher_2] finished
+2026-12-12 23:26:37,366 INFO [searcher_3] tool call search_arxiv {'query': 'on-device language models privacy security advantage local'}
+2026-12-12 23:26:39,402 INFO [searcher_3] finished
+2026-12-12 23:26:42,861 INFO [writer] finished
+2026-12-12 23:26:43,609 INFO [reviewer] tool call check_draft {}
+2026-12-12 23:26:44,595 INFO [reviewer] finished
+2026-12-12 23:26:46,441 INFO [reviser] finished
+2026-12-12 23:26:47,108 INFO [reviewer] tool call check_draft {}
+2026-12-12 23:26:47,905 INFO [reviewer] tool call exit_loop {}
+2026-12-12 23:26:48,755 INFO [reviewer] finished
+2026-12-12 23:26:48,799 INFO Finished. Briefing saved to runs/small_language_models_on_edge_devices/briefing.md

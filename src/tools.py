@@ -1,6 +1,7 @@
 """Tools used by the agents."""
 import logging
 import re
+import threading
 import time
 import urllib.parse
 import urllib.request
@@ -14,6 +15,9 @@ MAX_SEARCHES = 3  # per searcher agent, enforced in code
 ATOM = "{http://www.w3.org/2005/Atom}"
 ARXIV_URL = "https://export.arxiv.org/api/query?"
 RETRIES = 3
+MIN_GAP_S = 3.0  # arXiv asks for about one request per 3 seconds
+_arxiv_lock = threading.Lock()
+_last_call = [0.0]
 MAX_WORDS = 400
 ARXIV_ID = re.compile(r"\b(\d{4}\.\d{4,5})(?:v\d+)?\b")
 
@@ -32,9 +36,15 @@ def fetch_arxiv(query: str, max_results: int = 4, sleep=time.sleep) -> bytes:
     """GET the arXiv Atom feed with a timeout and limited retries with backoff."""
     url = ARXIV_URL + urllib.parse.urlencode(
         {"search_query": "all:" + query, "max_results": max_results, "sortBy": "relevance"})
+    req = urllib.request.Request(url, headers={"User-Agent": "research-briefing-team/1.0 (course project)"})
     for attempt in range(RETRIES):
         try:
-            with urllib.request.urlopen(url, timeout=30) as r:
+            with _arxiv_lock:  # the parallel searchers must not hit arXiv at the same moment
+                wait = MIN_GAP_S - (time.monotonic() - _last_call[0])
+                if wait > 0:
+                    sleep(wait)
+                _last_call[0] = time.monotonic()
+            with urllib.request.urlopen(req, timeout=30) as r:
                 return r.read()
         except Exception as e:
             if attempt == RETRIES - 1:
@@ -75,7 +85,10 @@ def search_arxiv(query: str, tool_context: ToolContext) -> dict:
         return {"error": f"Search limit ({MAX_SEARCHES}) reached. Write your findings now."}
     tool_context.state[key] = n + 1
     try:
-        return {"results": parse_arxiv(fetch_arxiv(q))}
+        papers = parse_arxiv(fetch_arxiv(q))
+        key = "retrieved:" + tool_context.agent_name  # ids actually returned by the tool
+        tool_context.state[key] = list(tool_context.state.get(key, [])) + [p["id"] for p in papers]
+        return {"results": papers}
     except Exception as e:  # returned to the agent so the workflow does not crash
         return {"error": f"arXiv request failed: {type(e).__name__}"}
 
@@ -92,12 +105,19 @@ def check_briefing(draft: str, findings: list, max_words: int = MAX_WORDS) -> di
         problems.append("cited arXiv ids not in the findings: " + ", ".join(ungrounded))
     if not known:
         problems.append("no retrieved papers to ground the draft")
+    if not ARXIV_ID.findall(draft):
+        problems.append("draft cites no arXiv ids")
     return {"ok": not problems, "word_count": words, "problems": problems}
+
+
+def retrieved_sources(state) -> list:
+    """Ids returned by search_arxiv itself (not the searchers' own written findings)."""
+    return [" ".join(state.get(f"retrieved:searcher_{i}", [])) for i in range(1, 4)]
 
 
 def _check_state(tool_context) -> dict:
     s = tool_context.state
-    return check_briefing(s.get("draft", ""), [s.get(f"findings_{i}", "") for i in range(1, 4)])
+    return check_briefing(s.get("draft", ""), retrieved_sources(s))
 
 
 def check_draft(tool_context: ToolContext) -> dict:

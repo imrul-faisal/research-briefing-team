@@ -1,0 +1,4 @@
+Here are the findings addressing how multi-agent debate frameworks improve large language model reasoning and reduce hallucinations, based on arXiv literature:
+
+* **Improving Factuality and Reasoning in Language Models through Multiagent Debate** (2023, arXiv:2305.14325v1): This paper shows that prompting multiple language model instances to propose and debate their individual responses and reasoning processes over multiple rounds significantly improves factuality and logical accuracy by allowing agents to critique, correct, and converge on a common final answer.
+* **SWE-Debate: Competitive Multi-Agent Debate for Software Issue Resolution** (2025, arXiv:2507.23348v1): This work demonstrates that competitive and collaborative multi-agent debate frameworks help prevent autonomous agents from getting stuck in local solutions or missing patterns across complex domains, thereby boosting reasoning and reducing errors in complex tasks like software issue resolution.

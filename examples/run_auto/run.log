@@ -17,4 +17,4 @@
 2026-12-09 20:32:22,937 INFO [reviewer] tool call check_draft {}
 2026-12-09 20:32:27,360 INFO [reviewer] tool call exit_loop {}
 2026-12-09 20:32:29,371 INFO [reviewer] finished
-2026-12-09 20:32:29,413 INFO Finished. Briefing saved to /Users/imrulfaisal/Documents/Studies/Uni_Oulu/Courses/2026_Autumn/AI_Engineering/Final_project/research_team/output/llm_agents_tool_use_reliability/briefing.md
+2026-12-09 20:32:29,413 INFO Finished. Briefing saved to output/llm_agents_tool_use_reliability/briefing.md
