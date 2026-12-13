@@ -14,7 +14,7 @@ from .tools import check_briefing, retrieved_sources
 
 log = logging.getLogger("research_team")
 APP, USER = "research", "u"
-TIMEOUT_S = 900  # whole-workflow limit
+TIMEOUT_S = 900  # limit for the research pipeline (searchers, writer, review loop); the planner and human prompt are not covered
 MAX_PLAN_REVISIONS = 3
 
 

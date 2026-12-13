@@ -40,7 +40,7 @@ Full table with all required columns: [documentation/agent_table.md](documentati
 Agents communicate only through ADK session state (`output_key` -> `{key}` placeholders in the next agent's instruction). `output/<topic>/` keeps every intermediate result (`plan.md`, `findings_i.md`, `review.md`, `briefing.md`) plus `trace.jsonl` (request, human feedback, each agent finishing, every tool call and result, final check) and `logs/run.log`.
 
 ## Stopping conditions
-Plan revisions <= 3; searches <= 3 per searcher; review loop <= 2 iterations; whole-workflow timeout 900 s; LLM calls have a 90 s timeout and `num_retries=10`. If the loop ends with an unresolved problem, a warning is logged and the `final_check` is recorded in the trace.
+Plan revisions <= 3; searches <= 3 per searcher; review loop <= 2 iterations; timeout 900 s for the research pipeline (searchers, writer, review loop; the planner is bounded by the per-call timeout and revision cap, the human prompt is not timed); LLM calls have a 90 s timeout and `num_retries=10`. If the loop ends with an unresolved problem, a warning is logged and the `final_check` is recorded in the trace.
 
 ## Install and configure
 ```bash
